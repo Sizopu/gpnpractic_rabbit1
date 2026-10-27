@@ -1,0 +1,61 @@
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: dispatch-rabbitmq
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: dispatch_admin
+      RABBITMQ_DEFAULT_PASS: "DispatchLab_26!Qx7"
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  brigade-1:
+    build: ./brigade
+    environment:
+      BRIGADE_NAME: "Северная бригада"
+      RABBITMQ_USER: dispatch_admin
+      RABBITMQ_PASS: "DispatchLab_26!Qx7"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  brigade-2:
+    build: ./brigade
+    environment:
+      BRIGADE_NAME: "Южная бригада"
+      RABBITMQ_USER: dispatch_admin
+      RABBITMQ_PASS: "DispatchLab_26!Qx7"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  brigade-3:
+    build: ./brigade
+    environment:
+      BRIGADE_NAME: "Центральная бригада"
+      RABBITMQ_USER: dispatch_admin
+      RABBITMQ_PASS: "DispatchLab_26!Qx7"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  dispatcher:
+    build: ./dispatcher
+    environment:
+      RABBITMQ_USER: dispatch_admin
+      RABBITMQ_PASS: "DispatchLab_26!Qx7"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    profiles: ["tools"]

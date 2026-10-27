@@ -1,0 +1,64 @@
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: market-rabbitmq
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: market_admin
+      RABBITMQ_DEFAULT_PASS: "MarketLab_26!Rx9"
+    ports:
+      - "5673:5672"
+      - "15673:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  accounting:
+    build: ./department
+    environment:
+      DEPARTMENT_NAME: "Бухгалтерия"
+      QUEUE_NAME: "market_accounting"
+      RABBITMQ_USER: market_admin
+      RABBITMQ_PASS: "MarketLab_26!Rx9"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  oil-base:
+    build: ./department
+    environment:
+      DEPARTMENT_NAME: "Нефтебаза"
+      QUEUE_NAME: "market_oil_base"
+      RABBITMQ_USER: market_admin
+      RABBITMQ_PASS: "MarketLab_26!Rx9"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  analytics:
+    build: ./department
+    environment:
+      DEPARTMENT_NAME: "Отдел аналитики"
+      QUEUE_NAME: "market_analytics"
+      RABBITMQ_USER: market_admin
+      RABBITMQ_PASS: "MarketLab_26!Rx9"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  trader:
+    build: ./trader
+    environment:
+      RABBITMQ_USER: market_admin
+      RABBITMQ_PASS: "MarketLab_26!Rx9"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    profiles: ["tools"]
