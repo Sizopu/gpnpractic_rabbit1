@@ -1,0 +1,64 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: repair-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: repair_admin
+      RABBITMQ_DEFAULT_PASS: RepairLab_26!Qx7
+    ports: ["5674:5672", "15674:15672"]
+    volumes: [rabbitmq_data:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  coordinator:
+    build: ./coordinator
+    environment: &rabbit_env
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: repair_admin
+      RABBITMQ_PASSWORD: RepairLab_26!Qx7
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
+  drilling:
+    build: ./worker
+    environment:
+      <<: *rabbit_env
+      WORK_TYPE: drilling
+      QUEUE_NAME: drilling_requests
+      PRICE_PER_UNIT: "125000"
+      DAYS: "8"
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
+  electrical:
+    build: ./worker
+    environment:
+      <<: *rabbit_env
+      WORK_TYPE: electrical
+      QUEUE_NAME: electrical_requests
+      PRICE_PER_UNIT: "68000"
+      DAYS: "4"
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
+  logistics:
+    build: ./worker
+    environment:
+      <<: *rabbit_env
+      WORK_TYPE: logistics
+      QUEUE_NAME: logistics_requests
+      PRICE_PER_UNIT: "42000"
+      DAYS: "3"
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+    restart: unless-stopped
+  initiator:
+    build: ./initiator
+    profiles: ["tools"]
+    environment: *rabbit_env
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+volumes:
+  rabbitmq_data:
