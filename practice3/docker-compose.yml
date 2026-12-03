@@ -1,0 +1,12 @@
+services:
+  requests-service:
+    build: .
+    container_name: practice3-requests-service
+    ports:
+      - "8000:8000"
+    environment:
+      WAREHOUSE_BASE_URL: ${WAREHOUSE_BASE_URL:-http://host.docker.internal:8090}
+      WAREHOUSE_TIMEOUT_SECONDS: ${WAREHOUSE_TIMEOUT_SECONDS:-2.0}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
